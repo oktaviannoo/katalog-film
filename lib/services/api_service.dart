@@ -1,31 +1,33 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../models/film_model.dart';
+import '../models/movie.dart';
 
 class ApiService {
-  static const String apiKey = 'd52274433406910705ecfb0db76400ac';
-  static const String baseUrl = 'https://api.themoviedb.org/3';
+  static const String _apiKey = 'd52274433406910705ecfb0db76400ac';
+  static const String _baseUrl = 'https://api.themoviedb.org/3';
 
-  Future<List<FilmModel>> fetchFilms() {
-    return _getFilms('$baseUrl/movie/top_rated?api_key=$apiKey');
-  }
+  static Future<List<Movie>> fetchMovies({
+    String query = '',
+    int genreId = 0,
+  }) async {
+    String url;
 
-  Future<List<FilmModel>> searchFilms(String query) {
-    final q = Uri.encodeQueryComponent(query);
-    return _getFilms('$baseUrl/search/movie?api_key=$apiKey&query=$q');
-  }
+    if (query.isNotEmpty) {
+      url = '$_baseUrl/search/movie?api_key=$_apiKey&query=$query';
+    } else if (genreId != 0) {
+      url = '$_baseUrl/discover/movie?api_key=$_apiKey&with_genres=$genreId';
+    } else {
+      url = '$_baseUrl/movie/popular?api_key=$_apiKey';
+    }
 
-  Future<List<FilmModel>> _getFilms(String url) async {
-    final response = await http
-        .get(Uri.parse(url))
-        .timeout(const Duration(seconds: 15));
+    final response = await http.get(Uri.parse(url));
 
     if (response.statusCode == 200) {
-      final decoded = jsonDecode(response.body);
-      final List list = decoded['results'];
-      return list.map((e) => FilmModel.fromJson(e)).toList();
+      final Map<String, dynamic> data = json.decode(response.body);
+      final List results = data['results'];
+      return results.map((json) => Movie.fromJson(json)).toList();
     } else {
-      throw Exception('Gagal memuat data (kode ${response.statusCode})');
+      throw Exception('Gagal memuat data film (Kode: ${response.statusCode})');
     }
   }
 }
